@@ -52,6 +52,7 @@ Return ONLY a valid JSON object. No markdown, no commentary.
 Constraints:
 - Keep the fix minimal but correct.
 - Keep the language the same unless the bug requires a language change.
+- Do not add file creation unless the original step explicitly asks to create, save, or write a file.
 - Include a short reasoning and an error_type (syntax|runtime|environment|logic).
 
 Inputs:

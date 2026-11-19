@@ -6,7 +6,8 @@ Endpoints:
   GET    /keys              — list all keys (masked)
   POST   /keys              — add a key
   DELETE /keys/{id}         — delete a key
-  PATCH  /keys/{id}         — update label / model / priority / enabled
+  PATCH  /keys/{id}         — update label / model / secret / priority / enabled
+  PUT    /keys/order        — set failover order from a dragged list
   POST   /keys/{id}/test    — test a key with a live LLM call
   GET    /settings          — get all settings
   PUT    /settings          — update settings
@@ -26,12 +27,13 @@ from db.database import (
     get_key_by_id,
     insert_key,
     update_key,
+    reorder_keys,
     delete_key,
     get_all_settings,
     set_setting,
 )
 from api.models import (
-    KeyCreate, KeyPatch, KeyResponse, KeyTestResponse,
+    KeyCreate, KeyPatch, KeyReorder, KeyResponse, KeyTestResponse,
     SettingsUpdate, SettingsResponse,
     mask_key,
 )
@@ -86,6 +88,16 @@ def add_key(body: KeyCreate):
     return _row_to_response(row)
 
 
+@router.put("/keys/order", response_model=list[KeyResponse])
+def reorder_key_list(body: KeyReorder):
+    """Set priority from top to bottom. Position 1 is tried first."""
+    try:
+        reorder_keys(body.ids)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return [_row_to_response(r) for r in get_all_keys()]
+
+
 @router.delete("/keys/{key_id}", status_code=204)
 def remove_key(key_id: int):
     """Delete a key by ID."""
@@ -101,6 +113,7 @@ def patch_key(key_id: int, body: KeyPatch):
     if body.priority is not None: fields["priority"] = body.priority
     if body.label    is not None: fields["label"]    = body.label
     if body.model    is not None: fields["model"]    = body.model
+    if body.api_key  is not None: fields["api_key"]  = body.api_key
 
     if not fields:
         raise HTTPException(status_code=422, detail="No fields to update")

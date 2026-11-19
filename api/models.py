@@ -26,7 +26,7 @@ def mask_key(key: str) -> str:
 # Request models
 # ---------------------------------------------------------------------------
 
-ProviderName = Literal["gemini", "openai", "anthropic", "grok", "openrouter"]
+ProviderName = Literal["gemini", "openai", "anthropic", "grok", "openrouter", "llamacpp"]
 
 
 class KeyCreate(BaseModel):
@@ -56,12 +56,35 @@ class KeyPatch(BaseModel):
     priority: Optional[int]  = None
     label:    Optional[str]  = None
     model:    Optional[str]  = None
+    api_key:  Optional[str]  = None
 
     @field_validator("priority")
     @classmethod
     def priority_range(cls, v: Optional[int]) -> Optional[int]:
         if v is not None and not (1 <= v <= 999):
             raise ValueError("Priority must be between 1 and 999")
+        return v
+
+    @field_validator("label", "model", "api_key")
+    @classmethod
+    def not_blank(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if not v.strip():
+            raise ValueError("Field must not be blank")
+        return v.strip()
+
+
+class KeyReorder(BaseModel):
+    ids: list[int]
+
+    @field_validator("ids")
+    @classmethod
+    def unique_ids(cls, v: list[int]) -> list[int]:
+        if not v:
+            raise ValueError("ids must not be empty")
+        if len(v) != len(set(v)):
+            raise ValueError("ids must be unique")
         return v
 
 

@@ -64,7 +64,7 @@ def get_connection() -> sqlite3.Connection:
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS api_keys (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    provider    TEXT    NOT NULL,   -- 'gemini'|'openai'|'anthropic'|'grok'|'openrouter'
+    provider    TEXT    NOT NULL,   -- 'gemini'|'openai'|'anthropic'|'grok'|'openrouter'|'llamacpp'
     label       TEXT    NOT NULL,
     api_key     TEXT    NOT NULL,   -- stored plaintext; NEVER returned unmasked over the API
     model       TEXT    NOT NULL,
@@ -208,9 +208,9 @@ def update_key(key_id: int, fields: dict) -> bool:
     """
     Update arbitrary fields on an api_key row.
     *fields* is a dict of column → value.  Returns True if a row was updated.
-    Allowed columns: enabled, priority, label, model, fail_count, last_error.
+    Allowed columns: enabled, priority, label, model, api_key, fail_count, last_error.
     """
-    allowed = {"enabled", "priority", "label", "model", "fail_count", "last_error"}
+    allowed = {"enabled", "priority", "label", "model", "api_key", "fail_count", "last_error"}
     safe = {k: v for k, v in fields.items() if k in allowed}
     if not safe:
         return False
@@ -223,6 +223,23 @@ def update_key(key_id: int, fields: dict) -> bool:
                 f"UPDATE api_keys SET {set_clause} WHERE id = ?", values
             )
             return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def reorder_keys(ids: list[int]) -> None:
+    """Set priority to list position, starting at 1. ids must be every saved key, once."""
+    conn = get_connection()
+    try:
+        with conn:
+            existing = {row["id"] for row in conn.execute("SELECT id FROM api_keys")}
+            if set(ids) != existing or len(ids) != len(existing):
+                raise ValueError("Order must include each saved key once")
+            for index, key_id in enumerate(ids, start=1):
+                conn.execute(
+                    "UPDATE api_keys SET priority = ? WHERE id = ?",
+                    (index, key_id),
+                )
     finally:
         conn.close()
 

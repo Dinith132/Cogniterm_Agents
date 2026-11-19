@@ -57,17 +57,23 @@ litellm.set_verbose = False
 # Empty-string prefix means the model name is used as-is (OpenAI default).
 #
 # To add Ollama support later: "ollama": "ollama/"
+# llama.cpp's OpenAI server is reached with the openai/ prefix plus api_base.
 PROVIDER_PREFIX_MAP: dict[str, str] = {
     "gemini":      "gemini/",
     "openai":      "",           # e.g. "gpt-4o" is used bare
     "anthropic":   "anthropic/",
     "grok":        "xai/",
     "openrouter":  "openrouter/",
+    "llamacpp":    "openai/",    # llama-server OpenAI-compatible endpoint
     # TODO: "ollama": "ollama/",   -- add OllamaProvider support here
 }
 
+# llama-server default: llama-server -m model.gguf --alias <model> --port 8080
+LLAMACPP_API_BASE = "http://127.0.0.1:8080/v1"
+
 _COOLDOWN_SECONDS = 60
 _TIMEOUT_SECONDS  = 30
+_LOCAL_TIMEOUT_SECONDS = 180
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +156,15 @@ class FailoverLLM:
         prefix = PROVIDER_PREFIX_MAP.get(provider, "")
         return f"{prefix}{model}"
 
+    def _provider_call_kwargs(self, provider: str) -> dict[str, Any]:
+        """Extra litellm args. llama.cpp needs a local base URL and a longer timeout."""
+        if provider == "llamacpp":
+            return {
+                "api_base": LLAMACPP_API_BASE,
+                "timeout": _LOCAL_TIMEOUT_SECONDS,
+            }
+        return {"timeout": _TIMEOUT_SECONDS}
+
     def _is_in_cooldown(self, key_id: int) -> bool:
         exp = self._cooldowns.get(key_id)
         if exp is None:
@@ -229,8 +244,8 @@ class FailoverLLM:
                     model=lm_model,
                     messages=[{"role": "user", "content": prompt}],
                     api_key=api_key,
-                    timeout=_TIMEOUT_SECONDS,
                     num_retries=0,
+                    **self._provider_call_kwargs(provider),
                 )
                 text: str = response.choices[0].message.content or ""
 
@@ -298,9 +313,9 @@ class FailoverLLM:
                 model=lm_model,
                 messages=[{"role": "user", "content": "Say OK"}],
                 api_key=row["api_key"],
-                timeout=_TIMEOUT_SECONDS,
                 num_retries=0,
                 max_tokens=5,
+                **self._provider_call_kwargs(row["provider"]),
             )
             reset_key_failures(key_id)
             return True, ""

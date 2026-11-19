@@ -70,6 +70,7 @@ All steps are executed in the same terminal session; do NOT open a new terminal.
 - expected_input should be the exact command to run.
 - Make steps sequential and atomic; each step must be independently executable.
 - Assume most libraries are preinstalled; do not add install steps.
+- Create a file only when the user request explicitly asks to create, save, or write a file. Otherwise do not create files; the command output in the terminal is enough.
 
 User Request: "{user_request}"
 
