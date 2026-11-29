@@ -82,12 +82,6 @@ When a `STEP_EXECUTION_REQUEST` arrives, the client runs the command and replies
 
 Send `COMMAND_REJECTED` with the same `request_id` and `step_id` to stop the run.
 
-## Tests
-
-```bash
-pytest
-```
-
 ## Layout
 
 ```
