@@ -63,6 +63,7 @@ class CoderAgent(BaseAgent):
         - Code must be directly runnable in the specified language.
         - Be concise but correct.
         - try to give code in zsh or bash
+        - Create a file only when the step explicitly asks to create, save, or write a file. Otherwise do not create files; print the result in the terminal.
         Step to implement:
         {json.dumps(step, indent=2)}
 

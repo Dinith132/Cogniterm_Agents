@@ -1,2 +1,23 @@
-/__pycache__
-/agents/__pycache__
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Database (auto-created; never commit real keys)
+data/*.db
+
+# Environment files
+.env
+.env.*
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
